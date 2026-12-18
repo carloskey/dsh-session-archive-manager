@@ -20,11 +20,12 @@ window.__ModuleLoader__.load({
     const PANEL_ID = 'session-archive-manager'
     const DELETE_PATH = '/api/session-archive-manager/sessions/delete'
     const UNGROUPED_FILTER = '__ungrouped__'
+    const PAGE_SIZES = [10, 20, 50]
 
     const zh = {
       panel: '会话管理',
       title: '会话管理',
-      subtitle: '查看全部会话，并按归档状态和工作区筛选。可以单独或批量归档、取消归档会话；删除会永久移除已归档会话的日志和相关缓存，无法恢复。',
+      subtitle: '查看全部会话，按会话名称搜索，并按归档状态和工作区筛选；列表分页显示。可以单独或批量归档、取消归档会话；删除会永久移除已归档会话的日志和相关缓存，无法恢复。',
       tabsLabel: '会话筛选',
       workspaceFilterLabel: '工作区',
       allWorkspaces: '全部工作区',
@@ -33,7 +34,7 @@ window.__ModuleLoader__.load({
       tabUnarchived: '未归档',
       tabStats: '统计',
       statsEmptyTitle: '当前筛选范围内没有会话',
-      statsEmptyHint: '调整工作区筛选，或开始对话后再查看统计。',
+      statsEmptyHint: '调整工作区或搜索关键字，或开始对话后再查看统计。',
       statsKpiTotal: '总会话',
       statsKpiUnarchived: '未归档',
       statsKpiArchived: '已归档',
@@ -42,7 +43,7 @@ window.__ModuleLoader__.load({
       statsKpiRunning: '运行中',
       statsKpiRunningHint: '当前有运行中的工作',
       statsWorkspacesTitle: '工作区对比',
-      statsWorkspacesHint: '按当前工作区筛选显示，按会话数从多到少排列。',
+      statsWorkspacesHint: '按当前工作区与搜索关键字筛选显示，按会话数从多到少排列。',
       statsTypesTitle: '会话类型',
       statsTypesHint: '主会话与派生会话（子任务）的归档情况。',
       statsActivityTitle: '最近更新时间分布',
@@ -75,7 +76,16 @@ window.__ModuleLoader__.load({
       colUpdated: '最近更新',
       colStatus: '状态',
       colActions: '操作',
-      selectAll: '全选当前列表中的会话',
+      searchLabel: '搜索',
+      searchPlaceholder: '按会话名称搜索…',
+      clearSearch: '清空搜索',
+      emptySearchTitle: '没有匹配的会话',
+      emptySearchHint: '换一个关键字，或调整工作区、页签筛选。',
+      pageSizeLabel: '每页',
+      pageInfo: '第 {page} / {pages} 页 · 共 {total} 条',
+      previousPage: '上一页',
+      nextPage: '下一页',
+      selectAll: '全选当前页的会话',
       selectRow: '选择会话：{title}',
       selectedCount: '已选择 {n} 个会话',
       selectHint: '勾选会话后可批量归档、取消归档或删除',
@@ -150,7 +160,7 @@ window.__ModuleLoader__.load({
     const en = {
       panel: 'Session management',
       title: 'Session management',
-      subtitle: 'Browse all sessions and filter them by archive state and workspace. Archive or unarchive sessions one at a time or in bulk; deleting permanently removes archived session logs and caches and cannot be undone.',
+      subtitle: 'Browse all sessions, search by session title, and filter by archive state and workspace; lists are paginated. Archive or unarchive sessions one at a time or in bulk; deleting permanently removes archived session logs and caches and cannot be undone.',
       tabsLabel: 'Filter sessions',
       workspaceFilterLabel: 'Workspace',
       allWorkspaces: 'All workspaces',
@@ -159,7 +169,7 @@ window.__ModuleLoader__.load({
       tabUnarchived: 'Unarchived',
       tabStats: 'Statistics',
       statsEmptyTitle: 'No sessions in this filter',
-      statsEmptyHint: 'Adjust the workspace filter, or check again after starting a conversation.',
+      statsEmptyHint: 'Adjust the workspace or search keyword, or check again after starting a conversation.',
       statsKpiTotal: 'Total sessions',
       statsKpiUnarchived: 'Unarchived',
       statsKpiArchived: 'Archived',
@@ -168,7 +178,7 @@ window.__ModuleLoader__.load({
       statsKpiRunning: 'Running',
       statsKpiRunningHint: 'Currently have running work',
       statsWorkspacesTitle: 'Workspace comparison',
-      statsWorkspacesHint: 'Shown for the current workspace filter, ordered by session count.',
+      statsWorkspacesHint: 'Shown for the current workspace and keyword filters, ordered by session count.',
       statsTypesTitle: 'Session type',
       statsTypesHint: 'Archive status for main sessions and derived subtask sessions.',
       statsActivityTitle: 'Last updated distribution',
@@ -201,7 +211,16 @@ window.__ModuleLoader__.load({
       colUpdated: 'Last updated',
       colStatus: 'Status',
       colActions: 'Actions',
-      selectAll: 'Select all sessions in this list',
+      searchLabel: 'Search',
+      searchPlaceholder: 'Search session titles…',
+      clearSearch: 'Clear search',
+      emptySearchTitle: 'No matching sessions',
+      emptySearchHint: 'Try another keyword, or adjust the workspace and tab filters.',
+      pageSizeLabel: 'Per page',
+      pageInfo: 'Page {page} of {pages} · {total} total',
+      previousPage: 'Previous',
+      nextPage: 'Next',
+      selectAll: 'Select all sessions on this page',
       selectRow: 'Select session: {title}',
       selectedCount: '{n} selected',
       selectHint: 'Select sessions to archive, unarchive, or delete them in bulk',
@@ -297,6 +316,14 @@ window.__ModuleLoader__.load({
 .sam-select{font:inherit;font-size:11.5px;line-height:16px;padding:5px 10px;border-radius:2px;border:1px solid var(--sam-line-2);background:var(--sam-card-2);color:var(--sam-t2);cursor:pointer;max-width:min(340px,100%);transition:border-color .18s ease,box-shadow .18s ease}
 .sam-select:hover:not(:disabled),.sam-select:focus-visible{border-color:var(--sam-cyan);box-shadow:0 0 0 1px color-mix(in srgb,var(--sam-cyan) 30%,transparent)}
 .sam-select:disabled{opacity:.55;cursor:default}
+.sam-search{position:relative;display:inline-flex;align-items:center;min-width:min(260px,100%);flex:1 1 220px;max-width:360px}
+.sam-search-input{width:100%;font:inherit;font-size:11.5px;line-height:16px;padding:5px 26px 5px 10px;border-radius:2px;border:1px solid var(--sam-line-2);background:var(--sam-card-2);color:var(--sam-t2);transition:border-color .18s ease,box-shadow .18s ease}
+.sam-search-input::placeholder{color:var(--sam-t4)}
+.sam-search-input:hover:not(:disabled),.sam-search-input:focus-visible{outline:none;border-color:var(--sam-cyan);box-shadow:0 0 0 1px color-mix(in srgb,var(--sam-cyan) 30%,transparent)}
+.sam-search-input:disabled{opacity:.55;cursor:default}
+.sam-search-clear{position:absolute;right:5px;appearance:none;border:0;border-radius:2px;background:transparent;color:var(--sam-t3);font:inherit;font-size:14px;line-height:1;padding:2px 4px;cursor:pointer}
+.sam-search-clear:hover:not(:disabled){color:var(--sam-t1)}
+.sam-search-clear:disabled{opacity:.45;cursor:default}
 .sam-tabs{display:flex;align-items:center;gap:2px;border-bottom:1px solid var(--sam-line)}
 .sam-tab{appearance:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:9px 12px;border-radius:2px 2px 0 0;background:transparent;color:var(--sam-t3);font:inherit;font-size:12px;font-weight:500;line-height:1.4;letter-spacing:.08em;display:inline-flex;align-items:center;gap:7px;cursor:pointer;transition:color .15s ease,background .15s ease,border-color .15s ease}
 .sam-tab:hover:not(:disabled){color:var(--sam-t2);background:color-mix(in srgb,var(--sam-cyan) 6%,transparent)}
@@ -307,6 +334,10 @@ window.__ModuleLoader__.load({
 .sam-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-height:30px;padding:0 2px}
 .sam-toolbar-text{font-family:var(--sam-mono);font-size:10.5px;line-height:16px;letter-spacing:.04em;color:var(--sam-t3)}
 .sam-toolbar-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sam-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:10px;padding:0 2px}
+.sam-pagination-info{font-family:var(--sam-mono);font-size:10.5px;line-height:16px;letter-spacing:.04em;color:var(--sam-t3)}
+.sam-pagination-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sam-pagination-controls .sam-select{padding:4px 8px;max-width:90px}
 .sam-btn{appearance:none;font:inherit;font-size:11.5px;font-weight:500;line-height:16px;padding:6px 12px;border-radius:2px;border:1px solid var(--sam-line-2);background:linear-gradient(180deg,var(--sam-panel-1),var(--sam-panel-2));color:var(--sam-t2);cursor:pointer;white-space:nowrap;transition:border-color .18s ease,color .18s ease,background .18s ease,box-shadow .18s ease}
 .sam-btn:hover:not(:disabled){border-color:var(--sam-cyan);color:var(--sam-t1);box-shadow:0 0 14px color-mix(in srgb,var(--sam-cyan) 16%,transparent)}
 .sam-btn:disabled{opacity:.42;cursor:not-allowed;box-shadow:none}
@@ -577,6 +608,9 @@ window.__ModuleLoader__.load({
 
       const [tab, setTab] = useState('all')
       const [workspaceFilter, setWorkspaceFilter] = useState('')
+      const [searchTerm, setSearchTerm] = useState('')
+      const [page, setPage] = useState(1)
+      const [pageSize, setPageSize] = useState(PAGE_SIZES[0])
       const [selected, setSelected] = useState(() => new Set())
       const [rowBusy, setRowBusy] = useState(() => new Set())
       const [batchBusy, setBatchBusy] = useState(false)
@@ -737,11 +771,17 @@ window.__ModuleLoader__.load({
         return rows.filter(row => row.workspaceId === workspaceFilter)
       }, [rows, workspaceFilter])
 
+      const searchKeyword = searchTerm.trim().toLocaleLowerCase()
+      const searchedRows = useMemo(() => {
+        if (searchKeyword === '') return scopedRows
+        return scopedRows.filter(row => String(row.title).toLocaleLowerCase().includes(searchKeyword))
+      }, [scopedRows, searchKeyword])
+
       const counts = useMemo(() => {
         let archived = 0
-        for (const row of scopedRows) if (row.archived) archived += 1
-        return { all: scopedRows.length, archived, unarchived: scopedRows.length - archived }
-      }, [scopedRows])
+        for (const row of searchedRows) if (row.archived) archived += 1
+        return { all: searchedRows.length, archived, unarchived: searchedRows.length - archived }
+      }, [searchedRows])
 
       const stats = useMemo(() => {
         const now = Date.now()
@@ -763,7 +803,7 @@ window.__ModuleLoader__.load({
           { key: 'older', label: t('bucketOlder'), archived: 0, unarchived: 0 },
           { key: 'unknown', label: t('bucketUnknown'), archived: 0, unarchived: 0 },
         ]
-        for (const row of scopedRows) {
+        for (const row of searchedRows) {
           if (row.archived) archived += 1
           if (row.running) running += 1
           if (row.archived && row.missing) anomalies += 1
@@ -800,7 +840,7 @@ window.__ModuleLoader__.load({
           if (row.archived) bucket.archived += 1
           else bucket.unarchived += 1
         }
-        const total = scopedRows.length
+        const total = searchedRows.length
         const rate = total === 0 ? 0 : Math.round((archived / total) * 100)
         const roundRate = (part, whole) => whole === 0 ? 0 : Math.round((part / whole) * 100)
         const workspaces = [...workspaceMap.values()]
@@ -827,14 +867,26 @@ window.__ModuleLoader__.load({
           oldUnarchived,
           anomalies,
         }
-      }, [scopedRows, t])
+      }, [searchedRows, t])
 
       const visibleRows = useMemo(
         () => tab === 'stats'
           ? []
-          : scopedRows.filter(row => tab === 'all' ? true : tab === 'archived' ? row.archived : !row.archived),
-        [scopedRows, tab],
+          : searchedRows.filter(row => tab === 'all' ? true : tab === 'archived' ? row.archived : !row.archived),
+        [searchedRows, tab],
       )
+      const totalPages = Math.max(1, Math.ceil(visibleRows.length / pageSize))
+      const currentPage = Math.min(page, totalPages)
+      const pageRows = useMemo(() => {
+        const start = (currentPage - 1) * pageSize
+        return visibleRows.slice(start, start + pageSize)
+      }, [visibleRows, currentPage, pageSize])
+
+      // Keep the page state aligned when data shrinks below the current page.
+      useEffect(() => {
+        if (page !== currentPage) setPage(currentPage)
+      }, [page, currentPage])
+
       const archivedVisible = useMemo(() => visibleRows.filter(row => row.archived), [visibleRows])
       const unarchivedVisible = useMemo(() => visibleRows.filter(row => !row.archived), [visibleRows])
       const selectedArchivedVisibleCount = useMemo(
@@ -846,9 +898,9 @@ window.__ModuleLoader__.load({
         [unarchivedVisible, selected],
       )
       const selectedVisibleCount = selectedArchivedVisibleCount + selectedUnarchivedVisibleCount
-      const rowIdSet = useMemo(() => new Set(rows.map(row => row.id)), [rows])
+      const rowIdSet = useMemo(() => new Set(visibleRows.map(row => row.id)), [visibleRows])
 
-      // Selection survives while its session still appears in the list; disappearing rows are pruned.
+      // Selection survives paging, but is pruned once its session leaves the current tab/search/workspace filter.
       useEffect(() => {
         setSelected(previous => {
           if (previous.size === 0) return previous
@@ -882,8 +934,8 @@ window.__ModuleLoader__.load({
       const busy = batchBusy || rowBusy.size > 0 || deleteDialog !== null || refreshing
       const showSelectionColumn = tab !== 'stats' && visibleRows.length > 0
       const showToolbar = tab !== 'stats' && visibleRows.length > 0
-      const allSelected = visibleRows.length > 0 && visibleRows.every(row => selected.has(row.id))
-      const someSelected = visibleRows.some(row => selected.has(row.id))
+      const allSelected = pageRows.length > 0 && pageRows.every(row => selected.has(row.id))
+      const someSelected = pageRows.some(row => selected.has(row.id))
 
       function clearNotice() {
         if (noticeTimerRef.current !== null) {
@@ -920,6 +972,7 @@ window.__ModuleLoader__.load({
       function selectTab(next) {
         if (next === tab || busy) return
         setTab(next)
+        setPage(1)
         setSelected(new Set())
         clearNotice()
       }
@@ -927,8 +980,23 @@ window.__ModuleLoader__.load({
       function selectWorkspace(next) {
         if (next === workspaceFilter || busy) return
         setWorkspaceFilter(next)
+        setPage(1)
         setSelected(new Set())
         clearNotice()
+      }
+
+      function selectSearch(next) {
+        if (next === searchTerm || busy) return
+        setSearchTerm(next)
+        setPage(1)
+        setSelected(new Set())
+        clearNotice()
+      }
+
+      function selectPageSize(next) {
+        if (!PAGE_SIZES.includes(next) || next === pageSize) return
+        setPageSize(next)
+        setPage(1)
       }
 
       async function refreshNow() {
@@ -957,7 +1025,7 @@ window.__ModuleLoader__.load({
       }
 
       function toggleAll() {
-        const ids = visibleRows.map(row => row.id)
+        const ids = pageRows.map(row => row.id)
         setSelected(previous => {
           const next = new Set(previous)
           const remove = ids.length > 0 && ids.every(id => next.has(id))
@@ -1247,6 +1315,10 @@ window.__ModuleLoader__.load({
         emptyTitle = t('emptyArchivedTitle')
         emptyHint = t('emptyArchivedHint')
       }
+      if (searchKeyword !== '') {
+        emptyTitle = t('emptySearchTitle')
+        emptyHint = t('emptySearchHint')
+      }
 
       const columns = []
       if (showSelectionColumn) columns.push(h('col', { key: 'check', style: { width: '42px' } }))
@@ -1259,7 +1331,7 @@ window.__ModuleLoader__.load({
       const headerCells = []
       if (showSelectionColumn) {
         headerCells.push(h('th', { key: 'check', scope: 'col', className: 'sam-check-cell' },
-          visibleRows.length > 0
+          pageRows.length > 0
             ? h(SelectAllCheckbox, {
               checked: allSelected,
               indeterminate: someSelected && !allSelected,
@@ -1275,7 +1347,7 @@ window.__ModuleLoader__.load({
       headerCells.push(h('th', { key: 'status', scope: 'col' }, t('colStatus')))
       headerCells.push(h('th', { key: 'actions', scope: 'col', className: 'sam-action' }, t('colActions')))
 
-      const bodyRows = visibleRows.map(row => {
+      const bodyRows = pageRows.map(row => {
         const rowSelected = selected.has(row.id)
         const cells = []
         if (showSelectionColumn) {
@@ -1336,6 +1408,32 @@ window.__ModuleLoader__.load({
         tableBody)
       const table = h('div', { className: 'sam-table-wrap' },
         h('div', { className: 'sam-table-scroll' }, tableElement))
+      const pagination = tab !== 'stats' && visibleRows.length > 0
+        ? h('div', { className: 'sam-pagination' },
+          h('span', { className: 'sam-pagination-info' },
+            fill(t('pageInfo'), { page: currentPage, pages: totalPages, total: visibleRows.length })),
+          h('div', { className: 'sam-pagination-controls' },
+            h('label', { htmlFor: 'sam-page-size', className: 'sam-filter-label' }, t('pageSizeLabel')),
+            h('select', {
+              id: 'sam-page-size',
+              className: 'sam-select',
+              value: pageSize,
+              disabled: busy,
+              onChange: event => selectPageSize(Number(event.target.value)),
+            }, PAGE_SIZES.map(size => h('option', { key: size, value: size }, String(size)))),
+            h('button', {
+              type: 'button',
+              className: 'sam-btn sam-btn-small',
+              disabled: busy || currentPage <= 1,
+              onClick: () => setPage(Math.max(1, currentPage - 1)),
+            }, t('previousPage')),
+            h('button', {
+              type: 'button',
+              className: 'sam-btn sam-btn-small',
+              disabled: busy || currentPage >= totalPages,
+              onClick: () => setPage(Math.min(totalPages, currentPage + 1)),
+            }, t('nextPage'))))
+        : null
 
       function rateCell(rate) {
         const width = Math.max(0, Math.min(100, rate))
@@ -1462,7 +1560,7 @@ window.__ModuleLoader__.load({
       } else if (visibleRows.length === 0) {
         content = h(StateBlock, { title: emptyTitle, hint: emptyHint })
       } else {
-        content = table
+        content = h('div', { className: 'sam-list' }, table, pagination)
       }
 
       const dialogRows = deleteDialog !== null ? deleteDialog.rows : []
@@ -1547,7 +1645,28 @@ window.__ModuleLoader__.load({
               onChange: event => selectWorkspace(event.target.value),
             },
             h('option', { value: '' }, t('allWorkspaces')),
-            workspaceOptions.map(option => h('option', { key: option.value, value: option.value }, option.label)))),
+            workspaceOptions.map(option => h('option', { key: option.value, value: option.value }, option.label)),
+            h('label', { htmlFor: 'sam-search', className: 'sam-filter-label' }, t('searchLabel')),
+            h('div', { className: 'sam-search' },
+              h('input', {
+                id: 'sam-search',
+                type: 'search',
+                className: 'sam-search-input',
+                value: searchTerm,
+                placeholder: t('searchPlaceholder'),
+                disabled: busy,
+                onChange: event => selectSearch(event.target.value),
+                'aria-label': t('searchLabel'),
+              }),
+              searchTerm !== ''
+                ? h('button', {
+                  type: 'button',
+                  className: 'sam-search-clear',
+                  disabled: busy,
+                  onClick: () => selectSearch(''),
+                  'aria-label': t('clearSearch'),
+                }, '×')
+                : null))),
           h('div', { className: 'sam-tabs', role: 'group', 'aria-label': t('tabsLabel') },
             tabEntries.map(entry => h('button', {
               key: entry.key,

@@ -156,6 +156,17 @@ assert.ok(source.includes('scopedRows'))
 assert.ok(source.includes('tabStats'))
 assert.ok(source.includes('sam-stats'))
 assert.ok(source.includes('renderStats'))
+// Title search and pagination.
+assert.ok(source.includes("const PAGE_SIZES = [10, 20, 50]"))
+assert.ok(source.includes("const [pageSize, setPageSize] = useState(PAGE_SIZES[0])"))
+assert.ok(source.includes("id: 'sam-search'"))
+assert.ok(source.includes("id: 'sam-page-size'"))
+assert.ok(source.includes('searchedRows'))
+assert.ok(source.includes('pageRows'))
+assert.ok(source.includes("t('pageInfo')"))
+assert.ok(source.includes("t('emptySearchTitle')"))
+assert.equal(dictionaries['session.archiveManager'].zh.pageInfo, '第 {page} / {pages} 页 · 共 {total} 条')
+assert.equal(dictionaries['session.archiveManager'].en.pageInfo, 'Page {page} of {pages} · {total} total')
 for (const forbidden of ['@deepseek-ai/dsh-client-ui-primitives', 'document.body', 'iframe']) {
   assert.equal(source.includes(forbidden), false, `unexpected ${forbidden}`)
 }
