@@ -49,8 +49,11 @@ const ctx = {
     },
   },
   workspaces: {
+    async archiveSession(id) {
+      calls.push(`archive:${id}`)
+    },
     async unarchiveSession(id) {
-      calls.push(id)
+      calls.push(`unarchive:${id}`)
       currentDictionary = id
     },
   },
@@ -94,13 +97,15 @@ assert.equal(slots['sidebar.panellist'][0].options.label(), '会话管理')
 assert.equal(typeof slots.main[0].component, 'function')
 assert.equal(typeof slots['sidebar.panellist'][0].component, 'function')
 
-// The page uses the official workspace unarchive call, an authenticated delete route, and a session-list refresh.
+// The page uses the official workspace archive/unarchive calls, an authenticated delete route, and a session-list refresh.
 const injected = slots.main[0].options.inject()
+assert.equal(typeof injected.archive, 'function')
 assert.equal(typeof injected.unarchive, 'function')
+await injected.archive('session-u')
 await injected.unarchive('session-a')
-assert.deepEqual(calls, ['session-a'])
+assert.deepEqual(calls, ['archive:session-u', 'unarchive:session-a'])
 await injected.refreshSessions()
-assert.deepEqual(calls, ['session-a', 'refresh-sessions'])
+assert.deepEqual(calls, ['archive:session-u', 'unarchive:session-a', 'refresh-sessions'])
 
 const previousFetch = globalThis.fetch
 let fetched = null
@@ -134,9 +139,13 @@ try {
 }
 assert.equal(typeof injected.reload, 'function')
 
-// The browser half never archives directly, follows the dashboard design tokens, and uses the plugin's own route.
+// The browser half archives through the official Workspace service, follows the dashboard design tokens,
+// and uses its own authenticated route for deletion.
 const source = fs.readFileSync(new URL('../client.js', import.meta.url), 'utf8')
-assert.doesNotMatch(source, /\.archiveSession\(/)
+assert.ok(source.includes('ctx.workspaces.archiveSession(sessionId)'))
+assert.ok(source.includes('function archiveOne(row)'))
+assert.ok(source.includes('function archiveSelected()'))
+assert.ok(source.includes('archiveSelected'))
 assert.ok(source.includes('--sam-cyan'))
 assert.ok(source.includes('linear-gradient(var(--sam-grid) 1px,transparent 1px)'))
 assert.ok(source.includes('/api/session-archive-manager/sessions/delete'))

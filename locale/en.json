@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Session archive manager",
-    "description": "A sci-fi session archive console: lets automation archive explicitly named sessions in the same workspace (including derived subtask sessions) with the archive_session tool, and adds a Session management page to the sidebar with All, Unarchived, and Archived views, workspace filtering, a read-only Statistics tab (overview KPIs, workspace comparison, session type, last-updated distribution, and action hints), plus single and batch unarchive or permanent deletion for archived sessions. Unarchive and delete are offered only from the Session management page, never as model tools; deleting removes local session logs, projection caches, and archive/workspace records and does not delete workspace files."
+    "description": "A sci-fi session archive console: lets automation archive explicitly named sessions in the same workspace (including derived subtask sessions) with the archive_session tool, and adds a Session management page to the sidebar with All, Unarchived, and Archived views, workspace filtering, a read-only Statistics tab (overview KPIs, workspace comparison, session type, last-updated distribution, and action hints), plus single and batch archive, unarchive, and permanent deletion of archived sessions. Unarchive, page-side archive, and delete are never exposed as model tools; deleting removes local session logs, projection caches, and archive/workspace records and does not delete workspace files."
   }
 }

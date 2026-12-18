@@ -1,8 +1,8 @@
 {
   "name": "@carloskey/dsh-session-archive-manager",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
-  "description": "A sci-fi session archive console for DeepSeek Harness: archive explicitly named sessions with an agent tool, manage every session by archive state and workspace, view read-only statistics, and unarchive or permanently delete archived sessions from the page.",
+  "description": "A sci-fi session archive console for DeepSeek Harness: archive named sessions with an agent tool or from the page, manage every session by archive state and workspace, view read-only statistics, and unarchive or permanently delete archived sessions from the page.",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",

@@ -4,9 +4,10 @@
  * A global sidebar entry opens a management page in the `main` panel. The
  * page reads the official Session and Workspace client stores through the
  * slot's standard hooks, calls the official Workspace client service to
- * unarchive sessions, and calls the plugin's authenticated Host route to
- * permanently delete archived sessions. The deletion route is page-only; no
- * model tool can delete or unarchive sessions.
+ * archive and unarchive sessions, and calls the plugin's authenticated Host
+ * route to permanently delete archived sessions. Deletion is page-only, and
+ * no model tool can delete or unarchive sessions; the model-facing archive
+ * tool is registered by the Host half of this bundle.
  */
 window.__ModuleLoader__.load({
   id: '@carloskey/dsh-session-archive-manager',
@@ -23,7 +24,7 @@ window.__ModuleLoader__.load({
     const zh = {
       panel: '会话管理',
       title: '会话管理',
-      subtitle: '查看全部会话，并按归档状态和工作区筛选。已归档会话可以单独或批量取消归档；删除会永久移除会话日志和相关缓存，无法恢复。',
+      subtitle: '查看全部会话，并按归档状态和工作区筛选。可以单独或批量归档、取消归档会话；删除会永久移除已归档会话的日志和相关缓存，无法恢复。',
       tabsLabel: '会话筛选',
       workspaceFilterLabel: '工作区',
       allWorkspaces: '全部工作区',
@@ -74,11 +75,24 @@ window.__ModuleLoader__.load({
       colUpdated: '最近更新',
       colStatus: '状态',
       colActions: '操作',
-      selectAll: '全选当前列表中的已归档会话',
+      selectAll: '全选当前列表中的会话',
       selectRow: '选择会话：{title}',
-      selectedCount: '已选择 {n} 个已归档会话',
-      selectHint: '勾选已归档会话后可批量取消归档或删除',
-      unarchiveSelected: '取消归档所选',
+      selectedCount: '已选择 {n} 个会话',
+      selectHint: '勾选会话后可批量归档、取消归档或删除',
+      archive: '归档',
+      archiving: '归档中…',
+      archiveRow: '归档：{title}',
+      archiveSelected: '归档所选（{n}）',
+      archivingSelected: '正在归档…',
+      archivingProgress: '正在归档… {done}/{total}',
+      archiveReasonActive: '会话仍有运行中的工作，请先停止后再归档',
+      archiveReasonNotFound: '找不到该会话',
+      noticeArchived: '已归档：{title}',
+      noticeArchiveFailed: '归档失败：{reason}',
+      noticeArchiveBatchDone: '已归档 {n} 个会话。',
+      noticeArchiveBatchPartial: '{ok} 个成功，{failed} 个失败：{reason}',
+      noticeArchiveBatchAllFailed: '{n} 个归档失败：{reason}',
+      unarchiveSelected: '取消归档所选（{n}）',
       unarchivingSelected: '正在取消归档…',
       unarchivingProgress: '正在取消归档… {done}/{total}',
       reloadPage: '刷新页面',
@@ -91,7 +105,7 @@ window.__ModuleLoader__.load({
       unarchiveRow: '取消归档：{title}',
       delete: '删除',
       deleting: '正在删除…',
-      deleteSelected: '删除所选',
+      deleteSelected: '删除所选（{n}）',
       deleteRow: '删除会话：{title}',
       deleteConfirmTitleSingle: '删除这个已归档会话？',
       deleteConfirmTitleBatch: '删除 {n} 个已归档会话？',
@@ -136,7 +150,7 @@ window.__ModuleLoader__.load({
     const en = {
       panel: 'Session management',
       title: 'Session management',
-      subtitle: 'Browse all sessions and filter them by archive state and workspace. Archived sessions can be unarchived one at a time or in bulk. Deleting permanently removes archived session logs and caches and cannot be undone.',
+      subtitle: 'Browse all sessions and filter them by archive state and workspace. Archive or unarchive sessions one at a time or in bulk; deleting permanently removes archived session logs and caches and cannot be undone.',
       tabsLabel: 'Filter sessions',
       workspaceFilterLabel: 'Workspace',
       allWorkspaces: 'All workspaces',
@@ -187,11 +201,24 @@ window.__ModuleLoader__.load({
       colUpdated: 'Last updated',
       colStatus: 'Status',
       colActions: 'Actions',
-      selectAll: 'Select all archived sessions in this list',
+      selectAll: 'Select all sessions in this list',
       selectRow: 'Select session: {title}',
-      selectedCount: '{n} archived selected',
-      selectHint: 'Select archived sessions to unarchive or delete them together',
-      unarchiveSelected: 'Unarchive selected',
+      selectedCount: '{n} selected',
+      selectHint: 'Select sessions to archive, unarchive, or delete them in bulk',
+      archive: 'Archive',
+      archiving: 'Archiving…',
+      archiveRow: 'Archive: {title}',
+      archiveSelected: 'Archive selected ({n})',
+      archivingSelected: 'Archiving…',
+      archivingProgress: 'Archiving… {done}/{total}',
+      archiveReasonActive: 'the session still has running work; stop it before archiving',
+      archiveReasonNotFound: 'the session was not found',
+      noticeArchived: 'Archived: {title}',
+      noticeArchiveFailed: 'Could not archive: {reason}',
+      noticeArchiveBatchDone: 'Archived {n} sessions.',
+      noticeArchiveBatchPartial: '{ok} succeeded, {failed} failed: {reason}',
+      noticeArchiveBatchAllFailed: '{n} failed to archive: {reason}',
+      unarchiveSelected: 'Unarchive selected ({n})',
       unarchivingSelected: 'Unarchiving…',
       unarchivingProgress: 'Unarchiving… {done}/{total}',
       reloadPage: 'Refresh page',
@@ -204,7 +231,7 @@ window.__ModuleLoader__.load({
       unarchiveRow: 'Unarchive: {title}',
       delete: 'Delete',
       deleting: 'Deleting…',
-      deleteSelected: 'Delete selected',
+      deleteSelected: 'Delete selected ({n})',
       deleteRow: 'Delete session: {title}',
       deleteConfirmTitleSingle: 'Delete this archived session?',
       deleteConfirmTitleBatch: 'Delete {n} archived sessions?',
@@ -402,9 +429,18 @@ window.__ModuleLoader__.load({
         else if (typeof error.message === 'string' && error.message.length > 0) text = error.message
       }
       if (text === '') text = String(error)
-      const prefix = 'workspace session unarchive failed: '
-      if (text.startsWith(prefix)) text = text.slice(prefix.length)
+      for (const prefix of ['workspace session unarchive failed: ', 'workspace session archive failed: ']) {
+        if (text.startsWith(prefix)) text = text.slice(prefix.length)
+      }
       return text.slice(0, 300)
+    }
+
+    function archiveFailureText(error, t) {
+      const rpc = error && typeof error === 'object' ? error.rpcError : undefined
+      const code = rpc && typeof rpc === 'object' && typeof rpc.code === 'string' ? rpc.code : undefined
+      if (code === 'workspace/session-active') return t('archiveReasonActive')
+      if (code === 'session/not-found') return t('archiveReasonNotFound')
+      return failureText(error)
     }
 
     function deleteFailureText(result, t) {
@@ -533,6 +569,7 @@ window.__ModuleLoader__.load({
       const t = props.t
       const sessions = props.useSessions(snapshot => snapshot)
       const workspaceState = props.useWorkspaces(snapshot => snapshot)
+      const archive = props.archive
       const unarchive = props.unarchive
       const reload = props.reload
       const deleteSessions = props.deleteSessions
@@ -543,6 +580,7 @@ window.__ModuleLoader__.load({
       const [selected, setSelected] = useState(() => new Set())
       const [rowBusy, setRowBusy] = useState(() => new Set())
       const [batchBusy, setBatchBusy] = useState(false)
+      const [batchAction, setBatchAction] = useState(null)
       const [batchProgress, setBatchProgress] = useState(null)
       const [deleteDialog, setDeleteDialog] = useState(null)
       const [deletedLocally, setDeletedLocally] = useState(() => new Set())
@@ -798,24 +836,31 @@ window.__ModuleLoader__.load({
         [scopedRows, tab],
       )
       const archivedVisible = useMemo(() => visibleRows.filter(row => row.archived), [visibleRows])
-      const selectedVisibleCount = useMemo(
+      const unarchivedVisible = useMemo(() => visibleRows.filter(row => !row.archived), [visibleRows])
+      const selectedArchivedVisibleCount = useMemo(
         () => archivedVisible.reduce((count, row) => count + (selected.has(row.id) ? 1 : 0), 0),
         [archivedVisible, selected],
       )
+      const selectedUnarchivedVisibleCount = useMemo(
+        () => unarchivedVisible.reduce((count, row) => count + (selected.has(row.id) ? 1 : 0), 0),
+        [unarchivedVisible, selected],
+      )
+      const selectedVisibleCount = selectedArchivedVisibleCount + selectedUnarchivedVisibleCount
+      const rowIdSet = useMemo(() => new Set(rows.map(row => row.id)), [rows])
 
-      // Selection only survives while its sessions remain archived.
+      // Selection survives while its session still appears in the list; disappearing rows are pruned.
       useEffect(() => {
         setSelected(previous => {
           if (previous.size === 0) return previous
           let changed = false
           const next = new Set()
           for (const id of previous) {
-            if (archivedSet.has(id)) next.add(id)
+            if (rowIdSet.has(id)) next.add(id)
             else changed = true
           }
           return changed ? next : previous
         })
-      }, [archivedSet])
+      }, [rowIdSet])
 
       // Deleted rows stay hidden until the Host archive follow confirms they left the archive set.
       useEffect(() => {
@@ -835,10 +880,10 @@ window.__ModuleLoader__.load({
       // A failed workspace pull may keep `phase` at pending; surface the error instead of spinning forever.
       const loading = !workspaceFailed && (sessions.phase !== 'ready' || workspaceState.phase !== 'ready')
       const busy = batchBusy || rowBusy.size > 0 || deleteDialog !== null || refreshing
-      const showSelectionColumn = tab !== 'unarchived' && archivedVisible.length > 0
-      const showToolbar = tab !== 'unarchived' && archivedVisible.length > 0
-      const allSelected = archivedVisible.length > 0 && archivedVisible.every(row => selected.has(row.id))
-      const someSelected = archivedVisible.some(row => selected.has(row.id))
+      const showSelectionColumn = tab !== 'stats' && visibleRows.length > 0
+      const showToolbar = tab !== 'stats' && visibleRows.length > 0
+      const allSelected = visibleRows.length > 0 && visibleRows.every(row => selected.has(row.id))
+      const someSelected = visibleRows.some(row => selected.has(row.id))
 
       function clearNotice() {
         if (noticeTimerRef.current !== null) {
@@ -912,7 +957,7 @@ window.__ModuleLoader__.load({
       }
 
       function toggleAll() {
-        const ids = archivedVisible.map(row => row.id)
+        const ids = visibleRows.map(row => row.id)
         setSelected(previous => {
           const next = new Set(previous)
           const remove = ids.length > 0 && ids.every(id => next.has(id))
@@ -1038,6 +1083,80 @@ window.__ModuleLoader__.load({
         }
       }
 
+      async function archiveOne(row) {
+        if (busy) return
+        clearNotice()
+        setRowBusy(previous => new Set(previous).add(row.id))
+        try {
+          await archive(row.id)
+          if (!aliveRef.current) return
+          setSelected(previous => {
+            if (!previous.has(row.id)) return previous
+            const next = new Set(previous)
+            next.delete(row.id)
+            return next
+          })
+          showNotice('success', fill(t('noticeArchived'), { title: row.title }))
+          focusHeading()
+        } catch (error) {
+          if (aliveRef.current) showNotice('error', fill(t('noticeArchiveFailed'), { reason: archiveFailureText(error, t) }))
+        } finally {
+          if (aliveRef.current) {
+            setRowBusy(previous => {
+              if (!previous.has(row.id)) return previous
+              const next = new Set(previous)
+              next.delete(row.id)
+              return next
+            })
+          }
+        }
+      }
+
+      async function archiveSelected() {
+        const rowsToArchive = unarchivedVisible.filter(row => selected.has(row.id))
+        if (rowsToArchive.length === 0 || busy) return
+        clearNotice()
+        setBatchBusy(true)
+        setBatchAction('archive')
+        setBatchProgress({ done: 0, total: rowsToArchive.length })
+        const succeeded = []
+        const failed = []
+        for (const row of rowsToArchive) {
+          if (!aliveRef.current) return
+          try {
+            await archive(row.id)
+            succeeded.push(row.id)
+          } catch (error) {
+            failed.push({ id: row.id, reason: archiveFailureText(error, t) })
+          }
+          if (!aliveRef.current) return
+          setBatchProgress({ done: succeeded.length + failed.length, total: rowsToArchive.length })
+        }
+        if (!aliveRef.current) return
+        if (succeeded.length > 0) {
+          setSelected(previous => {
+            const next = new Set(previous)
+            for (const id of succeeded) next.delete(id)
+            return next.size === previous.size ? previous : next
+          })
+        }
+        if (failed.length === 0) {
+          showNotice('success', fill(t('noticeArchiveBatchDone'), { n: succeeded.length }))
+        } else if (succeeded.length === 0) {
+          showNotice('error', fill(t('noticeArchiveBatchAllFailed'), { n: failed.length, reason: failed[0].reason }))
+        } else {
+          showNotice('error', fill(t('noticeArchiveBatchPartial'), {
+            ok: succeeded.length,
+            failed: failed.length,
+            reason: failed[0].reason,
+          }))
+        }
+        setBatchBusy(false)
+        setBatchAction(null)
+        setBatchProgress(null)
+        focusHeading()
+      }
+
       async function unarchiveOne(row) {
         if (busy) return
         clearNotice()
@@ -1072,6 +1191,7 @@ window.__ModuleLoader__.load({
         if (ids.length === 0 || busy) return
         clearNotice()
         setBatchBusy(true)
+        setBatchAction('unarchive')
         setBatchProgress({ done: 0, total: ids.length })
         const succeeded = []
         const failed = []
@@ -1106,6 +1226,7 @@ window.__ModuleLoader__.load({
           }))
         }
         setBatchBusy(false)
+        setBatchAction(null)
         setBatchProgress(null)
         focusHeading()
       }
@@ -1138,7 +1259,7 @@ window.__ModuleLoader__.load({
       const headerCells = []
       if (showSelectionColumn) {
         headerCells.push(h('th', { key: 'check', scope: 'col', className: 'sam-check-cell' },
-          archivedVisible.length > 0
+          visibleRows.length > 0
             ? h(SelectAllCheckbox, {
               checked: allSelected,
               indeterminate: someSelected && !allSelected,
@@ -1155,20 +1276,18 @@ window.__ModuleLoader__.load({
       headerCells.push(h('th', { key: 'actions', scope: 'col', className: 'sam-action' }, t('colActions')))
 
       const bodyRows = visibleRows.map(row => {
-        const rowSelected = row.archived && selected.has(row.id)
+        const rowSelected = selected.has(row.id)
         const cells = []
         if (showSelectionColumn) {
           cells.push(h('td', { key: 'check', className: 'sam-check-cell' },
-            row.archived
-              ? h('input', {
-                type: 'checkbox',
-                className: 'sam-check',
-                checked: rowSelected,
-                disabled: busy,
-                onChange: () => toggleRow(row.id),
-                'aria-label': fill(t('selectRow'), { title: row.title }),
-              })
-              : null))
+            h('input', {
+              type: 'checkbox',
+              className: 'sam-check',
+              checked: rowSelected,
+              disabled: busy,
+              onChange: () => toggleRow(row.id),
+              'aria-label': fill(t('selectRow'), { title: row.title }),
+            })))
         }
         cells.push(h('td', { key: 'session' },
           h('div', { className: 'sam-session-title', title: row.title }, row.title),
@@ -1198,7 +1317,14 @@ window.__ModuleLoader__.load({
                 onClick: event => openDeleteDialog([row], event.currentTarget),
                 'aria-label': fill(t('deleteRow'), { title: row.title }),
               }, t('delete')))
-            : h('span', { className: 'sam-action-placeholder', 'aria-hidden': true }, t('none'))))
+            : h('div', { className: 'sam-row-actions' },
+              h('button', {
+                type: 'button',
+                className: 'sam-btn sam-btn-small',
+                disabled: busy,
+                onClick: () => { void archiveOne(row) },
+                'aria-label': fill(t('archiveRow'), { title: row.title }),
+              }, rowBusy.has(row.id) ? t('archiving') : t('archive')))))
         return h('tr', { key: row.id, className: rowSelected ? 'sam-row-selected' : undefined }, cells)
       })
 
@@ -1460,17 +1586,25 @@ window.__ModuleLoader__.load({
                 h('button', {
                   type: 'button',
                   className: 'sam-btn sam-btn-batch',
-                  disabled: selectedVisibleCount === 0 || busy,
+                  disabled: selectedUnarchivedVisibleCount === 0 || busy,
+                  onClick: () => { void archiveSelected() },
+                }, batchBusy && batchAction === 'archive'
+                  ? (batchProgress !== null ? fill(t('archivingProgress'), batchProgress) : t('archivingSelected'))
+                  : fill(t('archiveSelected'), { n: selectedUnarchivedVisibleCount })),
+                h('button', {
+                  type: 'button',
+                  className: 'sam-btn sam-btn-batch',
+                  disabled: selectedArchivedVisibleCount === 0 || busy,
                   onClick: () => { void unarchiveSelected() },
-                }, batchBusy
+                }, batchBusy && batchAction === 'unarchive'
                   ? (batchProgress !== null ? fill(t('unarchivingProgress'), batchProgress) : t('unarchivingSelected'))
-                  : t('unarchiveSelected')),
+                  : fill(t('unarchiveSelected'), { n: selectedArchivedVisibleCount })),
                 h('button', {
                   type: 'button',
                   className: 'sam-btn sam-btn-danger',
-                  disabled: selectedVisibleCount === 0 || busy,
+                  disabled: selectedArchivedVisibleCount === 0 || busy,
                   onClick: event => openDeleteDialog(archivedVisible.filter(row => selected.has(row.id)), event.currentTarget),
-                }, t('deleteSelected'))))
+                }, fill(t('deleteSelected'), { n: selectedArchivedVisibleCount }))))
             : null,
           h('div', {
             className: 'sam-content',
@@ -1512,6 +1646,7 @@ window.__ModuleLoader__.load({
       }
 
       const injected = {
+        archive: sessionId => ctx.workspaces.archiveSession(sessionId),
         unarchive: sessionId => ctx.workspaces.unarchiveSession(sessionId),
         deleteSessions: sessionIds => deleteSessionsRemote(sessionIds),
         refreshSessions: () => ctx.sessions.refresh(),

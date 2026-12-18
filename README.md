@@ -8,14 +8,16 @@ English | [简体中文](README.zh.md)
 
 A DeepSeek Harness plugin that adds an `archive_session` agent tool and a sci-fi **Session management** console. Its visual language follows [`dsh-automation-dashboard`](https://github.com/carloskey/dsh-automation-dashboard): deep navy gradients, a fine grid, cyan/amber/green semantic tones, monospace readouts, and glowing panels.
 
-Automation archives sessions with the tool. The page manages every session by archive state and workspace, with single and batch unarchive plus permanent single and batch deletion of archived sessions. Unarchive and delete are page-only and are never exposed to models.
+Automation archives sessions with the tool. The page manages every session by archive state and workspace, with single and batch archive and unarchive plus permanent single and batch deletion of archived sessions. Deletion and unarchiving are page-only and are never exposed to models; the archive tool remains available to automation.
 
 ## Features
 
 - **Session management page**: a global sidebar entry with `All`, `Unarchived`, `Archived`, and `Statistics` tabs. Rows show title, workspace, last update, and archive status.
 - **Workspace filter**: the `Workspace` selector applies to all list tabs and the statistics tab. Tab counts, rows, select-all, and batch actions all follow the current workspace. Ungrouped sessions get their own option when present.
-- **Unarchive**: archived rows have a single `Unarchive` action; selected archived sessions can be unarchived in bulk. Unarchived rows have no checkbox and cannot be unarchived.
+- **Archive**: unarchived rows have a single `Archive` action; selected unarchived sessions can be archived in bulk from `All` or `Unarchived`. This uses the official Workspace archive service, so the state matches the tool and the native sidebar. Running sessions are refused with a reason and are never force-stopped from the page.
+- **Unarchive**: archived rows have a single `Unarchive` action; selected archived sessions can be unarchived in bulk. Unarchived sessions cannot be unarchived.
 - **Permanent deletion (irreversible)**: archived rows have a single `Delete` action; selected archived sessions can be deleted in bulk. A confirmation dialog lists the targets and states that deletion cannot be undone. Unarchived sessions cannot be deleted.
+- **Selection and bulk actions**: every row in the list tabs has a checkbox; select-all covers the rows currently visible in the active tab and workspace filter. Each bulk button acts only on the matching kind and shows its count: `Archive selected (n)` for unarchived rows, `Unarchive selected (n)` and `Delete selected (n)` for archived rows.
 - **Statistics tab**: read-only, follows the workspace filter, and includes overview KPIs, workspace comparison, session type, last-updated distribution, and action hints.
 - **`archive_session` tool**: automation archives explicitly named sessions in the calling session's workspace, typically derived subtask sessions; the caller does not have to be a target. It shares the native archive state.
 
@@ -47,6 +49,7 @@ The result contains per-target outcomes and summary counts:
 
 ## Page behavior
 
+- Archive uses the official `workspaces.archiveSession` without `stopActivity`; running sessions (own turn, subagents, background jobs, active schedules) are refused and reported with a localized reason. Bulk archive runs item by item; partial failures keep the failed rows and show a reason; successful ids leave the selection and move to the archived view.
 - Unarchive uses the official `workspaces.unarchiveSession`; a session returns to the unarchived list at its original workspace position (native behavior).
 - Bulk unarchive runs item by item. Partial failures keep the failed rows and show a reason; successful ids leave the selection.
 - Archive state, workspaces, new sessions, and renames update from Host events. Deletion also refreshes the client session list. The header shows an updated time and a `Refresh` button.
@@ -98,6 +101,7 @@ The `Statistics` tab is read-only and follows the workspace filter:
 
 1. From an automation task, call `archive_session` with the target session ids.
 2. Open `Session management`:
+   - use `All` or `Unarchived` to select unarchived sessions and batch-archive them;
    - use `All` or `Archived` to select archived sessions and batch-unarchive or batch-delete them;
    - use the top `Workspace` selector to narrow a region;
    - open `Statistics` for read-only analysis of the current scope.
