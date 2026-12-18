@@ -318,7 +318,10 @@ function mockRequest({ method = 'POST', headers = { 'content-type': 'application
     archived: ['s1'],
     cacheRecords: ['s1'],
     workspaces: [{ id: 'ws', sessionIds: ['s1'] }],
-    connection: { requestRejection: () => rejection },
+    // DSH 0.3 exposes connection.admit(); requestRejection no longer exists there.
+    connection: {
+      admit: () => rejection === undefined ? { peer: { id: 'test-peer' } } : { rejection },
+    },
   })
   const handler = createDeleteRouteHandler(test.ctx)
   assert.equal(DELETE_PATH, '/api/session-archive-manager/sessions/delete')
@@ -441,6 +444,58 @@ function mockRequest({ method = 'POST', headers = { 'content-type': 'application
   assert.deepEqual(failing.archived, ['s1'])
   // Earlier idempotent cleanup steps may already be done; the archive entry stays so the delete can be retried.
   assert.deepEqual(failing.workspaces[0].sessionIds, [])
+}
+
+// 11. Both the DSH 0.3 admit() contract and the legacy requestRejection contract are accepted,
+// and the route fails closed when Connection is unavailable or its rejection is 503.
+{
+  const base = () => setup({
+    sessions: [{ cwdName: 'proj', sessionId: 's1' }],
+    archived: ['s1'],
+    cacheRecords: ['s1'],
+    workspaces: [{ id: 'ws', sessionIds: ['s1'] }],
+  })
+
+  // admit() without requestRejection, matching DSH 0.3.
+  const modern = base()
+  modern.ctx.get = name => name === 'connection' ? { admit: () => ({ peer: { id: 'owner' } }) } : undefined
+  let res = mockResponse()
+  await createDeleteRouteHandler(modern.ctx)(mockRequest({ body: JSON.stringify({ session_ids: ['s1'] }) }), res)
+  assert.equal(res.statusCode, 200)
+  assert.equal(JSON.parse(res.body).results[0].status, 'deleted')
+
+  // Legacy requestRejection-only Connection (DSH 0.2) still works.
+  const legacy = base()
+  legacy.ctx.get = name => name === 'connection' ? { requestRejection: () => undefined } : undefined
+  res = mockResponse()
+  await createDeleteRouteHandler(legacy.ctx)(mockRequest({ body: JSON.stringify({ session_ids: ['s1'] }) }), res)
+  assert.equal(res.statusCode, 200)
+  assert.equal(JSON.parse(res.body).results[0].status, 'deleted')
+
+  // No Connection service at all fails closed.
+  const missing = base()
+  res = mockResponse()
+  await createDeleteRouteHandler(missing.ctx)(mockRequest({ body: JSON.stringify({ session_ids: ['s1'] }) }), res)
+  assert.equal(res.statusCode, 403)
+  assert.equal(JSON.parse(res.body).code, 'forbidden')
+  assert.deepEqual(missing.archived, ['s1'])
+
+  // A 503 admission rejection is forwarded.
+  const unavailable = base()
+  unavailable.ctx.get = name => name === 'connection' ? { admit: () => ({ rejection: 503 }) } : undefined
+  res = mockResponse()
+  await createDeleteRouteHandler(unavailable.ctx)(mockRequest({ body: JSON.stringify({ session_ids: ['s1'] }) }), res)
+  assert.equal(res.statusCode, 503)
+  assert.equal(JSON.parse(res.body).code, 'unavailable')
+  assert.deepEqual(unavailable.archived, ['s1'])
+
+  // A throwing admit() fails closed.
+  const throwing = base()
+  throwing.ctx.get = name => name === 'connection' ? { admit: () => { throw new Error('boom') } } : undefined
+  res = mockResponse()
+  await createDeleteRouteHandler(throwing.ctx)(mockRequest({ body: JSON.stringify({ session_ids: ['s1'] }) }), res)
+  assert.equal(res.statusCode, 403)
+  assert.deepEqual(throwing.archived, ['s1'])
 }
 
 console.log('delete tests passed')

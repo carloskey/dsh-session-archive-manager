@@ -57,7 +57,7 @@ The result contains per-target outcomes and summary counts:
 
 ### Permanent deletion details
 
-Deletion uses the same-origin endpoint `POST /api/session-archive-manager/sessions/delete`. The Host applies DSH's own `ctx.connection.requestRejection()` Host/Origin and authenticated Peer fence, then checks method, `Content-Type`, body size (256 KiB), JSON shape, and target count (1–500). No model tool can call this endpoint.
+Deletion uses the same-origin endpoint `POST /api/session-archive-manager/sessions/delete`. The Host applies DSH's own Connection fence before reading any body: it calls `ctx.connection.admit()` (the DSH 0.3 contract; the 0.2 `requestRejection()` shape is also accepted when present) for the Host/Origin check and authenticated Peer, then checks method, `Content-Type`, body size (256 KiB), JSON shape, and target count (1–500). No model tool can call this endpoint.
 
 Before deleting, each target is re-validated:
 
@@ -119,7 +119,7 @@ Tests use only Node built-ins, so no dependency install is needed.
 
 ## Known limits
 
-- Unarchive relies on the Host's `workspaces.unarchiveSession`; deletion depends on the local `dsh-session-persistence-jsonl` directory layout and the `session_projcache` domain. If a future DSH changes these internals, the plugin refuses layouts it cannot recognize instead of deleting speculatively.
+- Archive and unarchive rely on the Host's `workspaces.archiveSession` / `workspaces.unarchiveSession`; deletion depends on the local `dsh-session-persistence-jsonl` directory layout and the `session_projcache` domain. If a future DSH changes these internals, the plugin refuses layouts it cannot recognize instead of deleting speculatively.
 - Only the current Host process is checked; do not run deletion while another DSH process uses the same persistence root and still has the session open.
 - Creation/archive-time trends, message counts, and token counts are not included; they need additional Host aggregation.
 - The sci-fi visuals follow the fixed palette of `dsh-automation-dashboard` and ship both light and dark variable sets. In the Host's dark theme it appears as the deep-navy neon dashboard in the reference design.

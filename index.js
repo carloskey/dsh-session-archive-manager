@@ -580,6 +580,34 @@ function sendJson(res, status, body) {
 }
 
 /**
+ * Ask Connection to apply its Host/Origin fence and authenticated-Peer
+ * admission. DSH 0.3 exposes `connection.admit()` returning a PeerAdmission;
+ * earlier 0.2 builds also offer `connection.requestRejection()`. Both are
+ * supported, and every unavailable or malformed answer fails closed.
+ * @returns the rejection status, or undefined when the request is admitted.
+ */
+function requestRejectionStatus(connection, req) {
+  if (connection === undefined || connection === null) return 403
+  try {
+    if (typeof connection.admit === 'function') {
+      const admission = connection.admit(req)
+      if (admission !== null && typeof admission === 'object' && 'rejection' in admission) {
+        return typeof admission.rejection === 'number' ? admission.rejection : 403
+      }
+      if (admission !== null && typeof admission === 'object' && 'peer' in admission) return undefined
+      return 403
+    }
+    if (typeof connection.requestRejection === 'function') {
+      const rejection = connection.requestRejection(req)
+      return rejection === 401 || rejection === 403 ? rejection : rejection === undefined ? undefined : 403
+    }
+  } catch {
+    return 403
+  }
+  return 403
+}
+
+/**
  * Node HTTP handler for permanent deletion. It uses Connection's official
  * Host/Origin + authenticated-Peer admission before accepting any body.
  */
@@ -588,15 +616,15 @@ export function createDeleteRouteHandler(ctx) {
   return async function handleDelete(req, res) {
     try {
       const connection = typeof ctx.get === 'function' ? ctx.get('connection') : undefined
-      const rejection = connection !== undefined && connection !== null && typeof connection.requestRejection === 'function'
-        ? connection.requestRejection(req)
-        : 403
+      const rejection = requestRejectionStatus(connection, req)
       if (rejection !== undefined) {
-        sendJson(res, rejection, {
-          ok: false,
-          code: rejection === 401 ? 'unauthorized' : 'forbidden',
-          message: rejection === 401 ? 'Authentication is required.' : 'This request is not allowed.',
-        })
+        const code = rejection === 401 ? 'unauthorized' : rejection === 503 ? 'unavailable' : 'forbidden'
+        const message = rejection === 401
+          ? 'Authentication is required.'
+          : rejection === 503
+            ? 'Authentication is temporarily unavailable.'
+            : 'This request is not allowed.'
+        sendJson(res, rejection, { ok: false, code, message })
         return
       }
       if (req.method !== 'POST') {

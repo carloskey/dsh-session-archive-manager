@@ -57,7 +57,7 @@
 
 ### 永久删除的具体行为
 
-删除操作通过同源接口 `POST /api/session-archive-manager/sessions/delete` 完成。Host 端使用 `ctx.connection.requestRejection()` 做 Host/Origin 与登录 Peer 校验，并检查请求方法、`Content-Type`、请求体大小（256 KiB）、JSON 结构和目标数量（1–500）；模型工具无法调用该接口。
+删除操作通过同源接口 `POST /api/session-archive-manager/sessions/delete` 完成。Host 端在读取请求体前调用 DSH 原生 Connection 校验：`ctx.connection.admit()`（DSH 0.3 的接口；兼容旧版 `requestRejection()`）完成 Host/Origin 与登录 Peer 校验，随后检查请求方法、`Content-Type`、请求体大小（256 KiB）、JSON 结构和目标数量（1–500）；模型工具无法调用该接口。
 
 每个目标在删除前都会重新校验：
 
@@ -119,7 +119,7 @@ npm run check     # 语法检查 + 全部测试
 
 ## 已知限制
 
-- 取消归档依赖宿主的 `workspaces.unarchiveSession`；删除依赖本机 `dsh-session-persistence-jsonl` 的目录布局和投影缓存域 `session_projcache`，若未来 DSH 变更这些内部布局，插件会拒绝无法识别的删除，而不会冒险删除。
+- 归档和取消归档依赖宿主的 `workspaces.archiveSession` / `workspaces.unarchiveSession`；删除依赖本机 `dsh-session-persistence-jsonl` 的目录布局和投影缓存域 `session_projcache`，若未来 DSH 变更这些内部布局，插件会拒绝无法识别的删除，而不会冒险删除。
 - 只检查当前 Host 进程内的状态；不要在另一个 DSH 进程仍使用同一持久化根目录并打开该会话时执行删除。
 - 不统计创建时间/归档时间趋势、消息数或 Token 数；这些需要额外的 Host 聚合。
 - 科幻视觉沿用 `dsh-automation-dashboard` 的固定配色方案，同时提供明暗两套变量；在宿主暗色主题下显示为参考设计中的深蓝荧光风格。
