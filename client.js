@@ -1645,7 +1645,7 @@ window.__ModuleLoader__.load({
               onChange: event => selectWorkspace(event.target.value),
             },
             h('option', { value: '' }, t('allWorkspaces')),
-            workspaceOptions.map(option => h('option', { key: option.value, value: option.value }, option.label)),
+            workspaceOptions.map(option => h('option', { key: option.value, value: option.value }, option.label))),
             h('label', { htmlFor: 'sam-search', className: 'sam-filter-label' }, t('searchLabel')),
             h('div', { className: 'sam-search' },
               h('input', {
@@ -1666,7 +1666,7 @@ window.__ModuleLoader__.load({
                   onClick: () => selectSearch(''),
                   'aria-label': t('clearSearch'),
                 }, '×')
-                : null))),
+                : null)),
           h('div', { className: 'sam-tabs', role: 'group', 'aria-label': t('tabsLabel') },
             tabEntries.map(entry => h('button', {
               key: entry.key,
