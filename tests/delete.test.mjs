@@ -456,10 +456,18 @@ function mockRequest({ method = 'POST', headers = { 'content-type': 'application
     workspaces: [{ id: 'ws', sessionIds: ['s1'] }],
   })
 
-  // admit() without requestRejection, matching DSH 0.3.
+  // DSH 0.3 WebServer already admitted a required route and passes its Peer; the route must accept it
+  // without needing Connection at all.
+  const peerRoute = base()
+  let res = mockResponse()
+  await createDeleteRouteHandler(peerRoute.ctx)(mockRequest({ body: JSON.stringify({ session_ids: ['s1'] }) }), res, { id: 'webserver-peer' })
+  assert.equal(res.statusCode, 200)
+  assert.equal(JSON.parse(res.body).results[0].status, 'deleted')
+
+  // admit() without requestRejection, matching DSH 0.3, when no Peer is supplied.
   const modern = base()
   modern.ctx.get = name => name === 'connection' ? { admit: () => ({ peer: { id: 'owner' } }) } : undefined
-  let res = mockResponse()
+  res = mockResponse()
   await createDeleteRouteHandler(modern.ctx)(mockRequest({ body: JSON.stringify({ session_ids: ['s1'] }) }), res)
   assert.equal(res.statusCode, 200)
   assert.equal(JSON.parse(res.body).results[0].status, 'deleted')

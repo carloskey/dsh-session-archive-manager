@@ -57,7 +57,7 @@
 
 ### 永久删除的具体行为
 
-删除操作通过同源接口 `POST /api/session-archive-manager/sessions/delete` 完成。Host 端在读取请求体前调用 DSH 原生 Connection 校验：`ctx.connection.admit()`（DSH 0.3 的接口；兼容旧版 `requestRejection()`）完成 Host/Origin 与登录 Peer 校验，随后检查请求方法、`Content-Type`、请求体大小（256 KiB）、JSON 结构和目标数量（1–500）；模型工具无法调用该接口。
+删除操作通过同源接口 `POST /api/session-archive-manager/sessions/delete` 完成。该路由注册为 WebServer 的 required 路由：DSH 0.3 由 WebServer 完成鉴权并把已登录的 Peer 传给处理函数，Host 直接采信；在不传 Peer 的旧版（DSH 0.2）上，处理函数回退到 `ctx.connection.admit()`（或更早的 `requestRejection()`）完成 Host/Origin 与登录 Peer 校验。通过鉴权后，Host 再检查请求方法、`Content-Type`、请求体大小（256 KiB）、JSON 结构和目标数量（1–500）；模型工具无法调用该接口。
 
 每个目标在删除前都会重新校验：
 

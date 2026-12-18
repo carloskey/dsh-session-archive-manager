@@ -57,7 +57,7 @@ The result contains per-target outcomes and summary counts:
 
 ### Permanent deletion details
 
-Deletion uses the same-origin endpoint `POST /api/session-archive-manager/sessions/delete`. The Host applies DSH's own Connection fence before reading any body: it calls `ctx.connection.admit()` (the DSH 0.3 contract; the 0.2 `requestRejection()` shape is also accepted when present) for the Host/Origin check and authenticated Peer, then checks method, `Content-Type`, body size (256 KiB), JSON shape, and target count (1–500). No model tool can call this endpoint.
+Deletion uses the same-origin endpoint `POST /api/session-archive-manager/sessions/delete`. The route is registered as a required WebServer route: DSH 0.3 authenticates it and passes the admitted Peer to the handler, which the Host accepts without re-checking. On builds that supply no Peer (DSH 0.2), the handler falls back to `ctx.connection.admit()` (or the older `requestRejection()` shape) for the Host/Origin check and authenticated Peer. After admitting the request, the Host checks method, `Content-Type`, body size (256 KiB), JSON shape, and target count (1–500). No model tool can call this endpoint.
 
 Before deleting, each target is re-validated:
 

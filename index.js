@@ -610,13 +610,17 @@ function requestRejectionStatus(connection, req) {
 /**
  * Node HTTP handler for permanent deletion. It uses Connection's official
  * Host/Origin + authenticated-Peer admission before accepting any body.
+ * DSH 0.3's WebServer authenticates a `required` route before dispatch and
+ * passes the admitted Peer as the third argument; earlier builds pass none,
+ * so the handler asks Connection directly in that case.
  */
 export function createDeleteRouteHandler(ctx) {
   const deleteArchivedSessions = createArchivedSessionDeleter(ctx)
-  return async function handleDelete(req, res) {
+  return async function handleDelete(req, res, peer) {
     try {
-      const connection = typeof ctx.get === 'function' ? ctx.get('connection') : undefined
-      const rejection = requestRejectionStatus(connection, req)
+      const rejection = peer !== undefined && peer !== null
+        ? undefined
+        : requestRejectionStatus(typeof ctx.get === 'function' ? ctx.get('connection') : undefined, req)
       if (rejection !== undefined) {
         const code = rejection === 401 ? 'unauthorized' : rejection === 503 ? 'unavailable' : 'forbidden'
         const message = rejection === 401
@@ -667,12 +671,13 @@ export function createDeleteRouteHandler(ctx) {
 export function apply(ctx) {
   ctx.effect(() => ctx.tools.register(createArchiveTool(ctx)), 'session-archive-manager: archive_session tool')
 
+  const handleDelete = createDeleteRouteHandler(ctx)
   if (typeof ctx.inject === 'function') {
     ctx.inject(['webServer', 'connection'], (sctx) => {
       sctx.effect(() => sctx.webServer.register({
         kind: 'exact',
         path: DELETE_PATH,
-        handler: createDeleteRouteHandler(sctx),
+        handler: (req, res, peer) => handleDelete(req, res, peer),
       }), `session-archive-manager: POST ${DELETE_PATH}`)
     })
   }
