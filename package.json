@@ -1,0 +1,64 @@
+{
+  "name": "@carloskey/dsh-session-archive-manager",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "A sci-fi session archive console for DeepSeek Harness: archive explicitly named sessions with an agent tool, manage every session by archive state and workspace, view read-only statistics, and unarchive or permanently delete archived sessions from the page.",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "README.zh.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-api-session-controller",
+        "@deepseek-ai/dsh-api-workspace-controller",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  },
+  "license": "MIT",
+  "author": "carloskey",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/carloskey/dsh-session-archive-manager.git"
+  },
+  "homepage": "https://github.com/carloskey/dsh-session-archive-manager#readme",
+  "bugs": {
+    "url": "https://github.com/carloskey/dsh-session-archive-manager/issues"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "dsh-plugin",
+    "session-archive",
+    "session-management",
+    "agent-automation"
+  ],
+  "engines": {
+    "dsh": ">=0.2.2-rc.5"
+  },
+  "scripts": {
+    "test": "node tests/host.test.mjs && node tests/delete.test.mjs && node tests/client.test.mjs",
+    "check": "node --check index.js && node --check client.js && npm test"
+  }
+}

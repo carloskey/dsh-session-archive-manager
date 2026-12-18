@@ -1,0 +1,5 @@
+# Inserts one plugin row. The Host half registers the archive_session tool;
+# the browser half adds the sidebar page "会话管理" / "Session management".
+- insert:
+    - id: session-archive-manager
+      name: '@carloskey/dsh-session-archive-manager'
